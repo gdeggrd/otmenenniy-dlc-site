@@ -1,0 +1,14 @@
+# Netlify configuration for the oTmenenniyDLC site.
+#
+# The frontend is plain static files from public/.
+# The backend is a pair of Netlify Functions:
+#   /api/*   -> netlify/functions/api.mjs
+#   /download -> netlify/functions/download.mjs
+# Account data, sessions and used keys live in Netlify Blobs.
+
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
