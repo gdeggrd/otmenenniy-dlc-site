@@ -1,0 +1,43 @@
+# Render blueprint: one Docker web service.
+#
+# The free plan has an ephemeral filesystem, so SQLite resets on every deploy
+# and may reset on restarts. For real accounts use a paid instance with a disk
+# (see the commented block below) or the Oracle Always Free VM from DEPLOY.md.
+
+services:
+  - type: web
+    name: otmenenniy-dlc
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: HOST
+        value: 0.0.0.0
+      - key: OTD_SECURE_COOKIE
+        value: 1
+      - key: OTD_DB
+        value: /app/data/site.db
+      - key: LICERS_BASE_URL
+        value: https://licers.com
+      - key: LICERS_PRODUCT_ID
+        sync: false
+      - key: LICERS_PUBLIC_KEY
+        sync: false
+      - key: LICERS_PRODUCT_ID_BETA
+        sync: false
+      - key: LICERS_PRODUCT_ID_RESET
+        sync: false
+      - key: OTD_BETA_KEY_PREFIX
+        sync: false
+      - key: OTD_RESET_KEY_PREFIX
+        sync: false
+
+    # Paid plans only: uncomment to keep data/site.db between deployments.
+    # disk:
+    #   name: otd-data
+    #   mountPath: /app/data
+    #   sizeGB: 1
