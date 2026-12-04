@@ -333,9 +333,10 @@ export function loadLicersConfig() {
     return {
         baseUrl: (process.env.LICERS_BASE_URL || 'https://licers.com').replace(/\/+$/, ''),
         productId: process.env.LICERS_PRODUCT_ID || '',
-        productIdBeta: process.env.LICERS_PRODUCT_ID_BETA || '',
+        productIdBeta: process.env.LICERS_PRODUCT_ID_BETA || 'a9dbe7dd-12a9-4ba6-958a-543bd0d281da',
         productIdReset: process.env.LICERS_PRODUCT_ID_RESET || '',
         publicKey: process.env.LICERS_PUBLIC_KEY || '',
+        publicKeyBeta: process.env.LICERS_PUBLIC_KEY_BETA || '',
         apiKey: process.env.LICERS_API_KEY || '',
         betaPrefix: (process.env.OTD_BETA_KEY_PREFIX || '').toUpperCase(),
         resetPrefix: (process.env.OTD_RESET_KEY_PREFIX || '').toUpperCase(),
@@ -348,6 +349,11 @@ function productForPurpose(cfg, purpose) {
     return cfg.productId;
 }
 
+function publicKeyForPurpose(cfg, purpose) {
+    if (purpose === 'beta') return cfg.publicKeyBeta || cfg.publicKey;
+    return cfg.publicKey;
+}
+
 function spkiFromRawEd25519(raw) {
     if (raw.length === 32) {
         return Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), raw]);
@@ -355,10 +361,10 @@ function spkiFromRawEd25519(raw) {
     return raw;
 }
 
-function verifyLicerSignature(cfg, message, signatureB64) {
-    if (!cfg.publicKey) return true;
+function verifyLicerSignature(cfg, message, signatureB64, publicKey) {
+    if (!publicKey) return true;
     try {
-        const raw = Buffer.from(cfg.publicKey, 'base64');
+        const raw = Buffer.from(publicKey, 'base64');
         const key = crypto.createPublicKey({
             key: spkiFromRawEd25519(raw),
             format: 'der',
@@ -438,7 +444,7 @@ export async function validateLicense(key, hwid, purpose = 'sub') {
     const featuresB64 = jsonBody.features_b64 || '';
     const message = `pylicense.v2|${jsonBody.product_id}|${hwid}|`
         + `${expiresAt == null ? '' : expiresAt}|${jsonBody.nonce}|${jsonBody.issued_at}|${featuresB64}`;
-    if (!verifyLicerSignature(cfg, message, jsonBody.signature)) {
+    if (!verifyLicerSignature(cfg, message, jsonBody.signature, publicKeyForPurpose(cfg, purpose))) {
         return { ok: false, code: 'invalid', error: 'Подпись лицензии неверна.' };
     }
     return { ok: true, expiresAt, forever: !expiresAt, featuresB64 };
